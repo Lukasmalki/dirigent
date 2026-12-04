@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/playground/">
+    <Project Path="playground/AgentLoop/AgentLoop.csproj" />
     <Project Path="playground/HelloModel/HelloModel.csproj" />
   </Folder>
 </Solution>
