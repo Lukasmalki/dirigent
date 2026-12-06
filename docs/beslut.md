@@ -12,6 +12,8 @@ kräva `net11.0` och varje Microsoft-paket behövde versionslåsas.
 Avgörande: båda versionerna tappar supporten i november 2028. LTS gav
 alltså ingen längre livslängd här, bara äldre paket och mer friktion.
 
+.NET 11 kräver Visual Studio 2026 eller nyare. VS 2022 kan inte öppna projekten. Valde 2026.
+
 ## SQL Server med EF Core
 
 2026-12-04
