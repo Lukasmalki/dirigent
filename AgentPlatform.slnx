@@ -3,4 +3,8 @@
     <Project Path="playground/AgentLoop/AgentLoop.csproj" />
     <Project Path="playground/HelloModel/HelloModel.csproj" />
   </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/AgentPlatform.Api/AgentPlatform.Api.csproj" />
+    <Project Path="src/AgentPlatform.Core/AgentPlatform.Core.csproj" />
+  </Folder>
 </Solution>
