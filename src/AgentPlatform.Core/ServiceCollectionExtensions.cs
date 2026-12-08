@@ -14,6 +14,7 @@ public static class ServiceCollectionExtensions
 		this IServiceCollection services, IConfiguration config)
 	{
 		services.Configure<AnthropicOptions>(config.GetSection(AnthropicOptions.SectionName));
+		services.Configure<WorkerOptions>(config.GetSection(WorkerOptions.SectionName));
 
 		services.AddHttpClient<IModelClient, AnthropicModelClient>((sp, http) =>
 		{
@@ -26,12 +27,14 @@ public static class ServiceCollectionExtensions
 			http.Timeout = TimeSpan.FromMinutes(2);
 		});
 
-		// Varje nytt verktyg behöver bara en rad här
 		services.AddSingleton<ITool, GetCurrentDateTool>();
 		services.AddSingleton<ITool, DaysBetweenTool>();
-
 		services.AddSingleton<ToolRegistry>();
+
+		services.AddScoped<RunQueue>();
 		services.AddScoped<AgentRunner>();
+
+		services.AddHostedService<RunWorker>();
 
 		return services;
 	}

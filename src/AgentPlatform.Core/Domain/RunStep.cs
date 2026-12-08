@@ -1,9 +1,5 @@
 ﻿namespace AgentPlatform.Core.Domain;
 
-/// <summary>
-/// Ett varv i agentloopen: ett anrop till modellen och vad det ledde till.
-/// Det är de här raderna som blir spårningsvyn.
-/// </summary>
 public class RunStep
 {
 	public Guid Id { get; set; } = Guid.NewGuid();
@@ -11,14 +7,17 @@ public class RunStep
 	public Guid RunId { get; set; }
 	public Run? Run { get; set; }
 
-	/// <summary>1, 2, 3 … i ordning inom körningen.</summary>
 	public int Number { get; set; }
 
-	/// <summary>Texten modellen skrev, om den skrev någon.</summary>
 	public string? AssistantText { get; set; }
-
-	/// <summary>end_turn, tool_use, max_tokens …</summary>
 	public string? StopReason { get; set; }
+
+	/// <summary>
+	/// Modellens svar i original. Krävs för att kunna bygga om konversationen
+	/// efter en krasch — en omskriven version duger inte, modellen måste få
+	/// tillbaka exakt det den själv skickade.
+	/// </summary>
+	public string? RawContentJson { get; set; }
 
 	public int InputTokens { get; set; }
 	public int OutputTokens { get; set; }

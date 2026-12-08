@@ -16,7 +16,7 @@ partial class AgentPlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261204142522_InitialCreate";
+    public override string LastMigrationId => "20261208223818_AddQueueAndResume";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -73,6 +73,9 @@ partial class AgentPlatformDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("AgentId")
                     .HasColumnType("uniqueidentifier");
 
+                b.Property<int>("Attempts")
+                    .HasColumnType("int");
+
                 b.Property<DateTimeOffset?>("CompletedAt")
                     .HasColumnType("datetimeoffset");
 
@@ -93,6 +96,9 @@ partial class AgentPlatformDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("InputTokens")
                     .HasColumnType("int");
 
+                b.Property<DateTimeOffset?>("LeaseExpiresAt")
+                    .HasColumnType("datetimeoffset");
+
                 b.Property<int>("OutputTokens")
                     .HasColumnType("int");
 
@@ -102,11 +108,17 @@ partial class AgentPlatformDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Status")
                     .HasColumnType("int");
 
+                b.Property<string>("WorkerId")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
                 b.HasKey("Id");
 
                 b.HasIndex("AgentId");
 
                 b.HasIndex("Status", "CreatedAt");
+
+                b.HasIndex("Status", "LeaseExpiresAt");
 
                 b.ToTable("Runs");
             });
@@ -135,6 +147,9 @@ partial class AgentPlatformDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("OutputTokens")
                     .HasColumnType("int");
 
+                b.Property<string>("RawContentJson")
+                    .HasColumnType("nvarchar(max)");
+
                 b.Property<Guid>("RunId")
                     .HasColumnType("uniqueidentifier");
 
@@ -158,6 +173,9 @@ partial class AgentPlatformDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("DurationMs")
                     .HasColumnType("int");
 
+                b.Property<int>("Index")
+                    .HasColumnType("int");
+
                 b.Property<string>("InputJson")
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
@@ -172,6 +190,11 @@ partial class AgentPlatformDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<string>("ToolName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("ToolUseId")
                     .IsRequired()
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)");
