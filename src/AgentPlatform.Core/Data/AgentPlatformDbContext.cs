@@ -21,11 +21,14 @@ public class AgentPlatformDbContext(DbContextOptions<AgentPlatformDbContext> opt
 
 		model.Entity<Run>(e =>
 		{
-			// decimal utan precision ger varning och tappar ören
 			e.Property(r => r.CostUsd).HasPrecision(18, 8);
+			e.Property(r => r.WorkerId).HasMaxLength(200);
 
-			// Index för kön i steg 3: "ge mig nästa väntande körning"
+			// Kön frågar exakt så här: äldsta väntande först
 			e.HasIndex(r => new { r.Status, r.CreatedAt });
+
+			// Städaren frågar så här: vilka löpande körningar har tappat sitt lease
+			e.HasIndex(r => new { r.Status, r.LeaseExpiresAt });
 
 			e.HasOne(r => r.Agent)
 			 .WithMany(a => a.Runs)
@@ -35,7 +38,6 @@ public class AgentPlatformDbContext(DbContextOptions<AgentPlatformDbContext> opt
 
 		model.Entity<RunStep>(e =>
 		{
-			// Två steg med samma nummer i samma körning ska vara omöjligt
 			e.HasIndex(s => new { s.RunId, s.Number }).IsUnique();
 
 			e.HasOne(s => s.Run)
@@ -47,6 +49,7 @@ public class AgentPlatformDbContext(DbContextOptions<AgentPlatformDbContext> opt
 		model.Entity<ToolCall>(e =>
 		{
 			e.Property(t => t.ToolName).HasMaxLength(100);
+			e.Property(t => t.ToolUseId).HasMaxLength(100);
 
 			e.HasOne(t => t.RunStep)
 			 .WithMany(s => s.ToolCalls)

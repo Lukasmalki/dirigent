@@ -9,11 +9,6 @@ public enum RunStatus
 	Stopped = 4
 }
 
-/// <summary>
-/// En körning: ett mål som lämnats till en agent. Status gör den till en
-/// tillståndsmaskin i databasen i stället för en loop i minnet, och det är
-/// grunden för att en körning ska överleva en omstart.
-/// </summary>
 public class Run
 {
 	public Guid Id { get; set; } = Guid.NewGuid();
@@ -28,6 +23,18 @@ public class Run
 	public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 	public DateTimeOffset? StartedAt { get; set; }
 	public DateTimeOffset? CompletedAt { get; set; }
+
+	/// <summary>Vilken arbetare som håller körningen just nu. Enbart för felsökning.</summary>
+	public string? WorkerId { get; set; }
+
+	/// <summary>
+	/// Arbetarens "jag lever"-stämpel. Förnyas efter varje steg. Passerar den
+	/// utan att förnyas har arbetaren dött, och körningen får plockas av någon annan.
+	/// </summary>
+	public DateTimeOffset? LeaseExpiresAt { get; set; }
+
+	/// <summary>Antal gånger körningen plockats ur kön. Skydd mot evig omstart.</summary>
+	public int Attempts { get; set; }
 
 	public int InputTokens { get; set; }
 	public int OutputTokens { get; set; }
