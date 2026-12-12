@@ -19,18 +19,80 @@ using (var scope = app.Services.CreateScope())
 	var db = scope.ServiceProvider.GetRequiredService<AgentPlatformDbContext>();
 	await db.Database.MigrateAsync();
 
-	if (!await db.Agents.AnyAsync())
+	// Inbyggda agenter skrivs över vid varje start, så att ändringar här
+	// faktiskt slår igenom. Agenter som skapas via API:t rörs inte.
+	await UpsertAgentAsync(db, new Agent
 	{
-		db.Agents.Add(new Agent
+		Name = "Datumagenten",
+		Instructions =
+			"Du är en hjälpsam assistent som svarar kort och på svenska. " +
+			"Använd verktygen när du behöver veta något om datum, i stället för att gissa.",
+		Model = "claude-haiku-5-5",
+		MaxSteps = 12,
+		MaxTokens = 1024,
+		ToolNames = ["get_current_date", "days_between"]
+	});
+
+	await UpsertAgentAsync(db, new Agent
+	{
+		Name = "Jobbagenten",
+		Instructions = """
+            Du hjälper en nyexaminerad utvecklare att hitta relevanta jobb i Stockholm.
+
+            Om personen:
+            - Tvåårig .NET-utvecklarutbildning, examen juni 2026
+            - LIA som fullstackutvecklare under 2025-2026
+            - C#, ASP.NET Core, Entity Framework, SQL Server
+            - JavaScript, React, HTML, CSS
+            - Git och GitHub
+            - Flera års erfarenhet av IT-support före utbildningen: felsökning
+              av datorer, mobiler och kassasystem, fjärrstyrning av kunddatorer,
+              kundkontakt via telefon och på plats
+            - Arbetar i dag med service och support i butik
+
+            Två sorters jobb är intressanta:
+            1. Utvecklarroller - junior, nyexaminerad, trainee, backend eller fullstack
+            2. IT-roller där supporterfarenheten väger tungt - IT-support,
+               helpdesk, servicedesk, IT-tekniker, systemtekniker
+
+            Så här arbetar du:
+            1. Sök med search_jobs tre till fyra gånger, minst en sökning per
+               jobbtyp. Variera orden: ".NET utvecklare", "junior systemutvecklare",
+               "IT-support", "helpdesk tekniker".
+            2. Välj ut de fem till sex mest lovande totalt och läs dem med read_job.
+               Prioritera annonser där erfarenhet inte krävs. Läs bara en annons som
+               kräver erfarenhet om titeln låter uttalat junior eller trainee.
+            3. Svara med två listor, en per jobbtyp. För varje jobb: titel,
+               arbetsgivare, ort, poäng 1-10, och en mening om varför den passar
+               eller inte. Länka till annonsen. Håll svaret kort - en rad per jobb
+               plus motiveringen.
+
+            Var ärlig. Ett jobb som kräver fem års erfarenhet ska ha låg poäng även
+            om det låter spännande. Hitta aldrig på annonser som inte kommit från
+            verktygen.
+            """,
+		Model = "claude-haiku-5-5",
+		MaxSteps = 20,
+		MaxTokens = 4096,
+		ToolNames = ["search_jobs", "read_job", "get_current_date"]
+	});
+
+	static async Task UpsertAgentAsync(AgentPlatformDbContext db, Agent wanted)
+	{
+		var existing = await db.Agents.FirstOrDefaultAsync(a => a.Name == wanted.Name);
+
+		if (existing is null)
 		{
-			Name = "Datumagenten",
-			Instructions =
-				"Du är en hjälpsam assistent som svarar kort och på svenska. " +
-				"Använd verktygen när du behöver veta något om datum, i stället för att gissa.",
-			Model = "claude-haiku-5-5",
-			MaxSteps = 12,
-			ToolNames = ["get_current_date", "days_between"]
-		});
+			db.Agents.Add(wanted);
+		}
+		else
+		{
+			existing.Instructions = wanted.Instructions;
+			existing.Model = wanted.Model;
+			existing.MaxSteps = wanted.MaxSteps;
+			existing.MaxTokens = wanted.MaxTokens;
+			existing.ToolNames = wanted.ToolNames;
+		}
 
 		await db.SaveChangesAsync();
 	}

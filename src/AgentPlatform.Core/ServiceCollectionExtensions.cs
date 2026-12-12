@@ -2,6 +2,7 @@
 using AgentPlatform.Core.Models;
 using AgentPlatform.Core.Running;
 using AgentPlatform.Core.Tools;
+using AgentPlatform.Core.Tools.JobTech;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -27,8 +28,21 @@ public static class ServiceCollectionExtensions
 			http.Timeout = TimeSpan.FromMinutes(2);
 		});
 
+		// Öppet API, ingen nyckel. User-Agent är bara hyfs mot en gratis tjänst.
+		services.AddHttpClient(JobTechClient.HttpClientName, http =>
+		{
+			http.BaseAddress = new Uri("https://jobsearch.api.jobtechdev.se/");
+			http.DefaultRequestHeaders.Add("User-Agent", "AgentPlatform/0.1 (hobbyprojekt)");
+			http.Timeout = TimeSpan.FromSeconds(30);
+		});
+
+		services.AddSingleton<JobTechClient>();
+
 		services.AddSingleton<ITool, GetCurrentDateTool>();
 		services.AddSingleton<ITool, DaysBetweenTool>();
+		services.AddSingleton<ITool, SearchJobsTool>();
+		services.AddSingleton<ITool, ReadJobTool>();
+
 		services.AddSingleton<ToolRegistry>();
 
 		services.AddScoped<RunQueue>();
