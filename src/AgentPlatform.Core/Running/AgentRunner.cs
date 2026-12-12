@@ -10,6 +10,10 @@ using Microsoft.Extensions.Options;
 
 namespace AgentPlatform.Core.Running;
 
+/// <summary>
+/// Samma loop som i playground, men varje varv skrivs till databasen innan
+/// nästa anrop görs. Det är den detaljen som gör körningen återupptagbar.
+/// </summary>
 public class AgentRunner(
 	AgentPlatformDbContext db,
 	IModelClient model,
@@ -26,9 +30,6 @@ public class AgentRunner(
 
 		var agent = run.Agent!;
 
-		// Bygg om konversationen från de steg som redan hunnit sparas.
-		// Är det en ny körning blir det bara målet; är det en återupptagen
-		// körning blir det allt som hann hända innan kraschen.
 		var messages = await RebuildHistoryAsync(run, ct);
 		var completedSteps = (messages.Count - 1) / 2;
 
@@ -45,7 +46,8 @@ public class AgentRunner(
 				var watch = Stopwatch.StartNew();
 
 				var response = await model.SendAsync(
-					new ModelRequest(agent.Model, agent.Instructions, messages, toolSchema), ct);
+					new ModelRequest(agent.Model, agent.Instructions, messages, toolSchema, agent.MaxTokens),
+					ct);
 
 				watch.Stop();
 
@@ -65,6 +67,16 @@ public class AgentRunner(
 				run.InputTokens += response.InputTokens;
 				run.OutputTokens += response.OutputTokens;
 
+				// Avklippt mitt i. Svaret går inte att lita på, så det är inte "klart".
+				if (response.StopReason == "max_tokens")
+				{
+					await FinishAsync(run, RunStatus.Stopped,
+						$"Modellens svar klipptes av vid {agent.MaxTokens} tokens. Höj MaxTokens på agenten.",
+						ct);
+					return;
+				}
+
+				// Inga verktyg begärda, och inte avklippt? Då är agenten klar.
 				if (response.StopReason != "tool_use")
 				{
 					await FinishAsync(run, RunStatus.Completed, null, ct);
@@ -110,7 +122,6 @@ public class AgentRunner(
 
 				messages.Add(new JsonObject { ["role"] = "user", ["content"] = toolResults });
 
-				// Checkpoint, och samtidigt "jag lever" till kön
 				run.LeaseExpiresAt = DateTimeOffset.UtcNow.Add(workerOptions.Value.LeaseDuration);
 				await db.SaveChangesAsync(ct);
 			}
@@ -120,8 +131,6 @@ public class AgentRunner(
 		}
 		catch (OperationCanceledException)
 		{
-			// Processen stängs ner. Lämna körningen som den är — leaset
-			// går ut av sig självt och någon annan tar vid.
 			logger.LogInformation("Körning {RunId} avbröts av nedstängning", run.Id);
 			throw;
 		}

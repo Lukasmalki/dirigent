@@ -11,13 +11,20 @@ public class Agent
 
 	public required string Name { get; set; }
 
-	/// <summary>Systempromptem — agentens personlighet och uppdrag.</summary>
+	/// <summary>Systemprompten — agentens uppdrag och ramar.</summary>
 	public required string Instructions { get; set; }
 
 	public string Model { get; set; } = "claude-haiku-5-5";
 
 	/// <summary>Kostnadsspärren. Ingen körning får fler varv än så här.</summary>
 	public int MaxSteps { get; set; } = 8;
+
+	/// <summary>
+	/// Hur mycket modellen får skriva i ett enda steg. Räknar in både text
+	/// och argumenten till verktygsanrop. För lågt värde klipper av svaret
+	/// mitt i; för högt är inte dyrare i sig, men tillåter dyrare misstag.
+	/// </summary>
+	public int MaxTokens { get; set; } = 1024;
 
 	/// <summary>Namnen på de verktyg agenten får använda.</summary>
 	public List<string> ToolNames { get; set; } = [];

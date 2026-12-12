@@ -61,3 +61,5 @@ får ett riktigt abstraktionslager så att modellleverantör kan bytas.
 
 Aldrig i repot, aldrig i appsettings. Båda playground-projekten delar
 samma `UserSecretsId` så att nyckeln bara behöver sättas en gång.
+
+Kön ligger i databasen, inte i en separat kötjänst. Plockas atomärt med UPDLOCK och READPAST. Arbetaren håller ett lease som förnyas efter varje steg; går det ut läggs körningen tillbaka i kön. Alternativet hade varit RabbitMQ eller Azure Service Bus, men då hade kötillståndet legat på ett annat ställe än körningens tillstånd, och återupptagningen blivit svårare att resonera om.
