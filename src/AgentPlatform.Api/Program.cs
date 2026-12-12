@@ -12,7 +12,14 @@ builder.Services.AddDbContext<AgentPlatformDbContext>(options =>
 
 builder.Services.AddAgentPlatform(builder.Configuration);
 
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
+	.WithOrigins("http://localhost:5173")
+	.AllowAnyHeader()
+	.AllowAnyMethod()));
+
 var app = builder.Build();
+
+app.UseCors();
 
 using (var scope = app.Services.CreateScope())
 {
@@ -101,7 +108,7 @@ using (var scope = app.Services.CreateScope())
 app.MapGet("/api/agents", async (AgentPlatformDbContext db) =>
 	await db.Agents
 		.AsNoTracking()
-		.Select(a => new { a.Id, a.Name, a.Model, a.MaxSteps, a.ToolNames })
+		.Select(a => new { a.Id, a.Name, a.Model, a.MaxSteps, a.MaxTokens, a.ToolNames })
 		.ToListAsync());
 
 app.MapGet("/api/runs", async (AgentPlatformDbContext db) =>
